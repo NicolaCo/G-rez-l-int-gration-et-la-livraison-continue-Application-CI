@@ -1,39 +1,69 @@
-name: CI_BACK
+name: CI
 
 on:
-  push:
-    branches:
-      - main
-      - setup
-  pull_request:
-    branches:
-      - main
+  workflow_call:
+    inputs:
+      runtime:
+        description: 'java ou node'
+        type: string
+        required: true
+      java-version:
+        type: string
+        default: '21'
+      node-version:
+        type: string
+        default: '22'
+      install-command:
+        description: 'Commande d installation (npm ci), vide pour Gradle'
+        type: string
+        default: ''
+      test-command:
+        type: string
+        required: true
+      report-paths:
+        type: string
+        required: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name:  Checkout sources
+      - name: Checkout sources
         uses: actions/checkout@v6
-      - name:  Set up JDK 21
+
+      - name: Set up JDK
+        if: inputs.runtime == 'java'
         uses: actions/setup-java@v6
         with:
-          java-version: '21'
-          distribution: 'temurin'
-      - run: java --version
+          java-version: ${{ inputs.java-version }}
+          distribution: temurin
+
+      - name: Set up Node
+        if: inputs.runtime == 'node'
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+
       - name: Setup Gradle
+        if: inputs.runtime == 'java'
         uses: gradle/actions/setup-gradle@v6
+
+      - name: Install dependencies
+        if: inputs.install-command != ''
+        env:
+          INSTALL_COMMAND: ${{ inputs.install-command }}
+        run: $INSTALL_COMMAND
+
       - name: Run tests
-        run: ./gradlew --no-daemon test
+        env:
+          TEST_COMMAND: ${{ inputs.test-command }}
+        run: $TEST_COMMAND
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
           if-no-files-found: warn
-          path: |
-            build/test-results/
-            build/reports/tests/
-
-      # - name: Build with Gradle
-      #   run: ./gradlew --no-daemon bootWar -x test
+          path: ${{ inputs.report-paths }}
