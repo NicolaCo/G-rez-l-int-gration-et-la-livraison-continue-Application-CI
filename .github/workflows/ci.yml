@@ -48,6 +48,8 @@ jobs:
       - name: Setup Gradle
         if: inputs.runtime == 'java'
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Install dependencies
         if: inputs.install-command != ''
