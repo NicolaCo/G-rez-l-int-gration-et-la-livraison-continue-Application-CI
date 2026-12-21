@@ -44,6 +44,7 @@ jobs:
         with:
           node-version: ${{ inputs.node-version }}
           cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Setup Gradle
         if: inputs.runtime == 'java'
