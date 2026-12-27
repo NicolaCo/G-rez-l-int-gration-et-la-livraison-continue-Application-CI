@@ -25,6 +25,7 @@ test ──▶ build ──▶ release (uniquement sur main)
 | `test-command` | oui | — | Commande de tests, ex. `npm test -- --watch=false` ou `./mvnw verify` |
 | `report-paths` | oui | — | Glob des rapports à uploader, ex. `coverage/**` |
 | `image-name` | oui | — | Nom complet de l’image GHCR, ex. `ghcr.io/<owner>/<app>-front` |
+| `require-version-file` | non | `true` | Échoue si aucun fichier de version n’est détecté ; passer `false` pour autoriser une release sans bump de fichier |
 
 ## Secret
 
@@ -107,6 +108,8 @@ Aucun input de fichier de version n’est nécessaire : le job `release` détect
 | `java` | `build.gradle`, `build.gradle.kts`, `gradle.properties` | `sed` sur la ligne `version` |
 
 Le fichier modifié est commité avec `chore(release): <version> [skip ci]` (évite de relancer la CI en boucle), puis le tag `v<version>` et la GitHub Release sont créés sur ce commit. **Aucune publication npm** n’est effectuée.
+
+Si aucun fichier de version n’est détecté, le job `release` échoue par défaut pour éviter une release/tag désynchronisé ; passer `require-version-file: false` pour autoriser explicitement une release sans mise à jour de fichier.
 
 ## Règles de release
 

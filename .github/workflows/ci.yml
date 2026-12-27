@@ -27,6 +27,10 @@ on:
         description: 'Nom complet de l image GHCR (ex. ghcr.io/owner/app-front)'
         type: string
         required: true
+      require-version-file:
+        description: 'Echouer si aucun fichier de version n est detecte'
+        type: boolean
+        default: true
     secrets:
       GHCR_WRITE_TOKEN:
         description: 'Token avec le droit packages: write'
@@ -112,6 +116,7 @@ jobs:
         id: detect_version_file
         env:
           RUNTIME: ${{ inputs.runtime }}
+          REQUIRE_VERSION_FILE: ${{ inputs.require-version-file }}
         shell: bash
         run: |
           if [ "$RUNTIME" = "node" ]; then
@@ -134,7 +139,11 @@ jobs:
               exit 0
             fi
           done
-          echo '::notice::Aucun fichier de version detecte'
+          if [ "$REQUIRE_VERSION_FILE" = "true" ]; then
+            echo "::error::Aucun fichier de version detecte pour runtime '$RUNTIME'. Ajoutez le fichier attendu ou passez require-version-file: false pour publier une release sans bump de fichier."
+            exit 1
+          fi
+          echo "::notice::Aucun fichier de version detecte pour runtime '$RUNTIME'; la release continuera sans mise a jour de fichier de version."
 
       - name: Set up JDK for version bump
         if: contains(steps.detect_version_file.outputs.path, 'pom.xml')
