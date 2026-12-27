@@ -135,13 +135,23 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Detect Java version file
-        if: inputs.runtime == 'java'
+      - name: Detect version file
         id: detect_version_file
+        env:
+          RUNTIME: ${{ inputs.runtime }}
         shell: bash
         run: |
-          for pattern in pom.xml build.gradle build.gradle.kts gradle.properties; do
-            file="$(find . -maxdepth 3 -type f -name "$pattern" \
+          if [ "$RUNTIME" = "node" ]; then
+            patterns=(package.json)
+          else
+            patterns=(pom.xml build.gradle build.gradle.kts gradle.properties)
+          fi
+          for pattern in "${patterns[@]}"; do
+            if [ -f "$pattern" ]; then
+              echo "path=$pattern" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            file="$(find . -mindepth 2 -maxdepth 3 -type f -name "$pattern" \
               -not -path './.git/*' \
               -not -path '*/node_modules/*' \
               -not -path '*/target/*' \
@@ -151,10 +161,10 @@ jobs:
               exit 0
             fi
           done
-          echo '::notice::Aucun fichier de version Java detecte (pom.xml, build.gradle, build.gradle.kts, gradle.properties)'
+          echo '::notice::Aucun fichier de version detecte'
 
       - name: Set up JDK for version bump
-        if: inputs.runtime == 'java' && steps.detect_version_file.outputs.path != ''
+        if: contains(steps.detect_version_file.outputs.path, 'pom.xml')
         uses: actions/setup-java@v6
         with:
           java-version: ${{ inputs.java-version }}
@@ -182,6 +192,9 @@ jobs:
             exit 1
           fi
           case "$FILE" in
+            *package.json)
+              npm version --no-git-tag-version --prefix "$(dirname "$FILE")" "$VERSION"
+              ;;
             *pom.xml)
               mvn -f "$FILE" versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
               ;;
@@ -209,7 +222,12 @@ jobs:
                 "@semantic-release/release-notes-generator",
                 ["@semantic-release/exec", {prepareCmd: "bash .release-bump-version.sh ${nextRelease.version}"}],
                 ["@semantic-release/git", {
-                  assets: [$file],
+                  assets: (
+                    if ($file | endswith("package.json"))
+                    then [$file, ($file | sub("package\\.json$"; "package-lock.json"))]
+                    else [$file]
+                    end
+                  ),
                   message: "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
                 }],
                 "@semantic-release/github"
