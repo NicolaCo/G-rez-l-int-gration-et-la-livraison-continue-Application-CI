@@ -125,3 +125,6 @@ Si aucun fichier de version n’est détecté, le job `release` échoue par déf
 - Si le dépôt n’a **aucun tag `v*`**, le premier commit déclencheur produit **`v1.0.0`** (pas `0.0.1`). Pour démarrer en `0.x`, poser un tag initial : `git tag v0.0.1 <sha> && git push origin v0.0.1`.
 - Avec **Squash and merge**, c’est le titre de la PR qui sert de message de commit analysé.
 - La version déjà écrite dans `package.json` ou `pom.xml` n’est pas utilisée comme point de départ : seul l’historique des tags Git compte.
+
+Note :
+Le script run-tests.sh servait à tester les mécaniques de test en local.
